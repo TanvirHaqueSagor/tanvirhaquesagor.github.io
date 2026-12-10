@@ -16,6 +16,12 @@
     try { localStorage.setItem('theme', next); } catch (e) { /* storage unavailable */ }
   });
 
+  // Remember an explicit language choice so the Japan redirect never overrides it
+  var langSwitch = $('.lang-switch');
+  if (langSwitch) langSwitch.addEventListener('click', function () {
+    try { localStorage.setItem('lang', langSwitch.getAttribute('hreflang')); } catch (e) { /* storage unavailable */ }
+  });
+
   // Mobile drawer
   var side = $('#side');
   var menuBtn = $('#menu-btn');
