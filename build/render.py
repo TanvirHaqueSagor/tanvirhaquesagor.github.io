@@ -5,7 +5,9 @@ Design: fixed sidebar + scrolling content ("control room" layout).
 """
 from __future__ import annotations
 
+import json
 import sys
+from datetime import date
 from html import escape as _esc
 from pathlib import Path
 from typing import Any
@@ -29,6 +31,14 @@ THEME_BOOT = (
 )
 THEME_ICON = ('<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" '
               'stroke-linecap="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>')
+SITE = "https://tanvirhaquesagor.github.io/"
+OG_IMAGE = SITE + "assets/img/og-card.jpg"
+SEO = {
+    "en": {"locale": "en_US", "url": SITE, "job": "Full-stack Software Engineer and Team Lead",
+           "alt": "Tanvir Haque Sagor — full-stack software engineer in Tokyo"},
+    "ja": {"locale": "ja_JP", "url": SITE + "ja/", "job": "フルスタックエンジニア / チームリーダー",
+           "alt": "Tanvir Haque Sagor（タンビール ホク シャゴル）— 東京のフルスタックエンジニア"},
+}
 SOCIALS = (("LinkedIn", "linkedin"), ("GitHub", "github"), ("Twitter", "twitter"),
            ("Facebook", "facebook"), ("Instagram", "instagram"))
 
@@ -41,9 +51,33 @@ def tags(items: list[str]) -> str:
     return "".join(f"<li>{e(t)}</li>" for t in items)
 
 
+def person_ld(c: Dict) -> str:
+    seo = SEO[c["lang"]]
+    data = {
+        "@context": "https://schema.org",
+        "@graph": [
+            {"@type": "Person", "@id": SITE + "#person", "name": "Tanvir Haque Sagor",
+             "alternateName": ["Tanvir Haque", "タンビール ホク シャゴル"],
+             "url": SITE, "image": SITE + "assets/img/portrait.jpg", "jobTitle": seo["job"],
+             "description": c["desc"],
+             "worksFor": {"@type": "Organization", "name": "Sustainable Lab Inc.", "url": "https://suslab.net/"},
+             "address": {"@type": "PostalAddress", "addressLocality": "Tokyo", "addressCountry": "JP"},
+             "nationality": {"@type": "Country", "name": "Bangladesh"},
+             "alumniOf": {"@type": "CollegeOrUniversity", "name": "Patuakhali Science and Technology University"},
+             "knowsLanguage": ["bn", "en", "ja"],
+             "knowsAbout": ["Laravel", "PHP", "Vue.js", "AWS", "Terraform", "C++", "Embedded systems",
+                            "ASP.NET", "Android", "AI-assisted software development"],
+             "sameAs": [SHARED_LINKS[k] for _, k in SOCIALS]},
+            {"@type": "WebSite", "@id": SITE + "#website", "url": SITE, "name": "Tanvir Haque Sagor",
+             "inLanguage": ["en", "ja"], "publisher": {"@id": SITE + "#person"}},
+        ],
+    }
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+
+
 def head(c: Dict) -> str:
-    r = c["root"]
-    en_href, ja_href = ("../", "./") if c["lang"] == "ja" else ("./", "ja/")
+    r, seo = c["root"], SEO[c["lang"]]
+    other = SEO["ja" if c["lang"] == "en" else "en"]
     return f"""<!DOCTYPE html>
 <html lang="{c['lang']}" data-theme="dark">
 <head>
@@ -51,17 +85,34 @@ def head(c: Dict) -> str:
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{e(c['title'])}</title>
   <meta name="description" content="{e(c['desc'])}">
+  <meta name="author" content="Tanvir Haque Sagor">
+  <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="theme-color" content="#0b0d10">
+  <link rel="canonical" href="{seo['url']}">
+  <link rel="alternate" hreflang="en" href="{SEO['en']['url']}">
+  <link rel="alternate" hreflang="ja" href="{SEO['ja']['url']}">
+  <link rel="alternate" hreflang="x-default" href="{SEO['en']['url']}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Tanvir Haque Sagor">
   <meta property="og:title" content="{e(c['title'])}">
   <meta property="og:description" content="{e(c['desc'])}">
-  <meta property="og:image" content="{r}assets/img/portrait.jpg">
-  <link rel="alternate" hreflang="en" href="{en_href}">
-  <link rel="alternate" hreflang="ja" href="{ja_href}">
+  <meta property="og:url" content="{seo['url']}">
+  <meta property="og:locale" content="{seo['locale']}">
+  <meta property="og:locale:alternate" content="{other['locale']}">
+  <meta property="og:image" content="{OG_IMAGE}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{e(seo['alt'])}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{e(c['title'])}">
+  <meta name="twitter:description" content="{e(c['desc'])}">
+  <meta name="twitter:image" content="{OG_IMAGE}">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0d10'/%3E%3Cpath d='M16 20h32M32 20v28' stroke='%23c6ff3d' stroke-width='8' stroke-linecap='square' fill='none'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="{FONTS}" rel="stylesheet">
   <link rel="stylesheet" href="{r}css/style.css">
+  <script type="application/ld+json">{person_ld(c)}</script>
   <script>{THEME_BOOT}</script>
 </head>"""
 
@@ -273,7 +324,23 @@ def render(c: Dict) -> str:
         '  <div class="content">', topbar(c), '    <main id="main">', main, "    </main>", footer(c)])
 
 
+def sitemap() -> str:
+    today = date.today().isoformat()
+    alts = "".join(
+        f'\n    <xhtml:link rel="alternate" hreflang="{code}" href="{SEO[code]["url"]}"/>' for code in ("en", "ja"))
+    alts += f'\n    <xhtml:link rel="alternate" hreflang="x-default" href="{SEO["en"]["url"]}"/>'
+    urls = "".join(
+        f"\n  <url>\n    <loc>{SEO[code]['url']}</loc>\n    <lastmod>{today}</lastmod>"
+        f"\n    <changefreq>monthly</changefreq>\n    <priority>{'1.0' if code == 'en' else '0.9'}</priority>{alts}\n  </url>"
+        for code in ("en", "ja"))
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'
+            f"{urls}\n</urlset>\n")
+
+
 def main() -> None:
+    (ROOT / "sitemap.xml").write_text(sitemap(), encoding="utf-8")
+    (ROOT / "robots.txt").write_text(f"User-agent: *\nAllow: /\n\nSitemap: {SITE}sitemap.xml\n", encoding="utf-8")
     for content in (EN, JA):
         out = ROOT / content["out"]
         out.parent.mkdir(parents=True, exist_ok=True)

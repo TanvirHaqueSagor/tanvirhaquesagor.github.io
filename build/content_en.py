@@ -16,8 +16,8 @@ EN = {
     "alt_url": "ja/",
     "alt_lang": "ja",
     "alt_label": "日本語",
-    "title": "Tanvir Haque Sagor — Software Engineer & Team Lead",
-    "desc": "Tanvir Haque Sagor is a full-stack software engineer and team lead based in Tokyo. Six years across web platforms, embedded systems and mobile apps.",
+    "title": "Tanvir Haque Sagor | Full-stack Software Engineer, Tokyo",
+    "desc": "Tanvir Haque Sagor — full-stack software engineer and team lead in Tokyo. Laravel, Vue, AWS, C/C++: web platforms, embedded systems, AI-assisted development.",
     "ui": {
         "skip": "Skip to content", "home": "Tanvir Haque Sagor — home", "theme": "Switch colour theme",
         "menu_open": "Open menu", "menu_close": "Close menu", "nav_label": "Main navigation",
